@@ -1,0 +1,22 @@
+{
+  "name": "split inside a linear fade preserves opacity on both halves",
+  "steps": [
+    {"apply":{"type":"addTrack","kind":"text"}},
+    {"apply":{"type":"addTextClip","trackId":"track_1","startUs":0,"durationUs":2000000,"text":{"content":"Fade","fontSize":32,"color":"#ffffff","bold":false}}},
+    {"apply":{"type":"setKeyframe","clipId":"clip_2","property":"opacity","keyframe":{"timeUs":0,"value":0,"easing":{"kind":"linear"}}}},
+    {"apply":{"type":"setKeyframe","clipId":"clip_2","property":"opacity","keyframe":{"timeUs":2000000,"value":1,"easing":{"kind":"hold"}}}},
+    {"apply":{"type":"setKeyframe","clipId":"clip_2","property":"x","keyframe":{"timeUs":0,"value":12,"easing":{"kind":"hold"}}}},
+    {"apply":{"type":"setKeyframe","clipId":"clip_2","property":"x","keyframe":{"timeUs":1750000,"value":30,"easing":{"kind":"linear"}}}},
+    {"apply":{"type":"splitClip","clipId":"clip_2","atUs":1000000}},
+    {"undo":true},
+    {"redo":true}
+  ],
+  "expect": {
+    "eval": [
+      {"timeUs":250000,"layers":[{"clipId":"clip_2","opacity":0.125}]},
+      {"timeUs":1000000,"layers":[{"clipId":"clip_3","opacity":0.5}]},
+      {"timeUs":1500000,"layers":[{"clipId":"clip_3","opacity":0.75,"x":12}]},
+      {"timeUs":1750000,"layers":[{"clipId":"clip_3","opacity":0.875,"x":30}]}
+    ]
+  }
+}

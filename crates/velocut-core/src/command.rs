@@ -721,8 +721,26 @@ pub(crate) fn apply_inner(doc: &mut Document, cmd: &EditCommand) -> CmdResult {
             // The transition lives at the original clip's START → stays on the
             // left half; the new cut between halves is hard.
             right.transition = None;
-            // Keyframes are clip-relative: re-base and partition.
-            right.keyframes = clip
+            // A shared sample preserves linear and hold segments. Bezier
+            // segments would also need new control points.
+            for kfs in left.keyframes.values_mut() {
+                let cut = kfs.partition_point(|k| k.time_us < split_local);
+                if cut > 0 && cut < kfs.len() && kfs[cut].time_us != split_local {
+                    let easing = kfs[cut - 1].easing;
+                    if matches!(easing, Easing::Linear | Easing::Hold) {
+                        let value = crate::eval::eval_keyframes(kfs, split_local).unwrap();
+                        kfs.insert(
+                            cut,
+                            Keyframe {
+                                time_us: split_local,
+                                value,
+                                easing,
+                            },
+                        );
+                    }
+                }
+            }
+            right.keyframes = left
                 .keyframes
                 .iter()
                 .map(|(p, kfs)| {

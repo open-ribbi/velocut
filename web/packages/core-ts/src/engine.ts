@@ -387,16 +387,21 @@ function applyCommandInner(doc: VDocument, cmd: Command): EngineEvent[] {
       right.sourceInUs = sourceTimeAt(original, cmd.atUs);
       // The transition lives at the original clip's start → stays on the left.
       right.transition = null;
-      // Re-base clip-relative keyframes onto each half.
+      // Share the boundary sample. Bezier segments need new control points too.
       right.keyframes = {};
       for (const [prop, kfs] of Object.entries(original.keyframes) as [Property, Keyframe[]][]) {
+        const cut = kfs.findIndex((k) => k.timeUs >= splitLocal);
+        if (cut > 0 && kfs[cut].timeUs !== splitLocal) {
+          const easing = kfs[cut - 1].easing;
+          if (easing.kind === 'linear' || easing.kind === 'hold') {
+            kfs.splice(cut, 0, { timeUs: splitLocal, value: evalKeyframes(kfs, splitLocal)!, easing });
+          }
+        }
         const shifted = kfs
           .filter((k) => k.timeUs >= splitLocal)
           .map((k) => ({ ...k, timeUs: k.timeUs - splitLocal }));
         if (shifted.length) right.keyframes[prop] = shifted;
-      }
-      for (const prop of Object.keys(left.keyframes) as Property[]) {
-        const kept = (left.keyframes[prop] ?? []).filter((k) => k.timeUs <= splitLocal);
+        const kept = kfs.filter((k) => k.timeUs <= splitLocal);
         if (kept.length) left.keyframes[prop] = kept;
         else delete left.keyframes[prop];
       }
